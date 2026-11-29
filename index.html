@@ -720,9 +720,11 @@
   #cine .lb { position: absolute; left: 0; right: 0; height: 10vh; background: #000; }
   #cine .lb.t { top: 0; } #cine .lb.b { bottom: 0; }
   #cine .lid { position: absolute; left: -15%; right: -15%; height: 58vh; background: #000; transition: transform .75s cubic-bezier(.55, 0, .6, 1); }
-  #cine .lid.t { top: 0; border-radius: 0 0 50% 50% / 0 0 40% 40%; transform: translateY(-110%); }
-  #cine .lid.b { bottom: 0; border-radius: 50% 50% 0 0 / 40% 40% 0 0; transform: translateY(110%); }
-  #cine.closed .lid { transform: translateY(0); }
+  /* les paupières : une ouverture en amande, tout autour est noir ; elle se referme de haut en bas */
+  #cine .lid.t { left: 50%; top: 50%; right: auto; width: 170vw; height: 160vh; border-radius: 50%; background: transparent;
+    box-shadow: 0 0 0 100vmax #000; transform: translate(-50%, -50%); transition: height .8s cubic-bezier(.5, 0, .5, 1); }
+  #cine .lid.b { display: none; }
+  #cine.closed .lid.t { height: 0; }
   #cine .fade { position: absolute; inset: 0; background: #000; opacity: 0; transition: opacity 1s; }
   #cine.black .fade { opacity: 1; transition: none; }
   #cineSub { position: absolute; left: 50%; bottom: 13vh; transform: translateX(-50%); width: min(90vw, 640px); text-align: center;
@@ -732,6 +734,8 @@
   #cineSkip { position: absolute; top: calc(10vh + 10px); right: 12px; padding: 8px 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,.35);
     background: rgba(0,0,0,.45); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
   body.cine > :not(#game):not(#cine):not(#otherTab):not(script) { visibility: hidden !important; }
+  body.uiIn > :not(#game):not(#cine):not(#otherTab):not(script) { animation: uiIn .7s ease-out both; }
+  @keyframes uiIn { from { opacity: 0; } }
 
   /* Écrans à encoche (application, iPhone) : le plateau va jusqu'au bord, mais les boutons et panneaux restent dans la zone sûre */
   #hud { top: calc(10px + env(safe-area-inset-top, 0px)); left: calc(10px + env(safe-area-inset-left, 0px)); }
@@ -5351,10 +5355,13 @@ function makeQueenMesh(target = scene) {
   const body = new THREE.Group();     // tout ce qui « respire »
   g.add(body);
   const P = {};
+  // Les parties animées portent un nom : les animations faites dans Blender (modeles/reine-anims.glb) les retrouvent par ce nom
+  g.name = 'Q_root'; body.name = 'Q_body';
 
   // --- Abdomen de mygale, derrière (poilu, rayé) ---
   const abd = new THREE.Group();
   abd.position.set(0, 0.14, -0.15);
+  abd.name = 'Q_abd';
   body.add(abd);
   qBall(abd, 0.13, fur, 0, 0, 0, 1, 0.85, 1.15, 24);
   for (let i = 0; i < 4; i++) qBall(abd, 0.03, furBand, 0, 0.085 - i * 0.005, 0.07 - i * 0.055, 2.1 - i * 0.3, 0.35, 0.55);
@@ -5373,6 +5380,7 @@ function makeQueenMesh(target = scene) {
       const leg = new THREE.Group();
       const hip = V(s * 0.065, 0.15, 0.03 - i * 0.04);
       leg.position.copy(hip);
+      leg.name = `Q_leg${s < 0 ? 'L' : 'R'}${i}`;
       body.add(leg);
       const d = V(s * Math.cos(ang), 0, Math.sin(ang));
       const knee = d.clone().multiplyScalar(0.11).add(V(0, 0.09, 0));
@@ -5408,6 +5416,7 @@ function makeQueenMesh(target = scene) {
   const lean = new THREE.Group();
   lean.position.y = 0.15;
   lean.rotation.x = -0.32;
+  lean.name = 'Q_lean';
   body.add(lean);
   const upper = new THREE.Group();
   upper.position.y = -0.15;
@@ -5422,6 +5431,7 @@ function makeQueenMesh(target = scene) {
     if (s < 0) w.rotation.y = Math.PI;
     pivot.add(w);
     pivot.rotation.set(-0.5, s * 0.75, s * -0.55);
+    pivot.name = s < 0 ? 'Q_wingL' : 'Q_wingR';
     upper.add(pivot);
     P.wings.push({ pivot, s });
   }
@@ -5429,6 +5439,7 @@ function makeQueenMesh(target = scene) {
   // --- Le corps de cafard, debout : carapace brillante et ventre crème en anneaux ---
   const torso = qBall(upper, 0.1, shell, 0, 0.21, 0, 1, 1.45, 0.88, 24);
   P.torso = torso;
+  torso.name = 'Q_torso';
   [0.13, 0.165, 0.2, 0.235, 0.27].forEach((y, i) => qBall(upper, 0.07 - Math.abs(i - 1.5) * 0.008, belly, 0, y, 0.058, 1, 0.26, 0.42));
   qBall(upper, 0.13, shellDark, 0, 0.3, -0.035, 1, 0.42, 0.85, 24);     // le bouclier du dos (pronotum)
   qBall(upper, 0.115, shell, 0, 0.31, -0.03, 1, 0.38, 0.8, 24);
@@ -5444,6 +5455,7 @@ function makeQueenMesh(target = scene) {
   for (const s of [-1, 1]) {
     const arm = new THREE.Group();
     arm.position.set(s * 0.09, 0.27, 0.03);
+    arm.name = s < 0 ? 'Q_armL' : 'Q_armR';
     upper.add(arm);
     const elbow = V(s * 0.07, -0.06, 0.06), hand = V(s * 0.085, 0.06, 0.11);
     qBall(arm, 0.02, shell, 0, 0, 0);
@@ -5462,6 +5474,7 @@ function makeQueenMesh(target = scene) {
   // --- La tête : gros yeux gentils, yeux d'araignée, joues roses, sourire à crochets ---
   const head = new THREE.Group();
   head.position.set(0, 0.4, 0.025);
+  head.name = 'Q_head';
   upper.add(head);
   P.head = head;
   qBall(head, 0.085, shell, 0, 0, 0, 1, 0.95, 0.95, 26);
@@ -5497,6 +5510,7 @@ function makeQueenMesh(target = scene) {
   for (const s of [-1, 1]) {
     const piv = new THREE.Group();
     piv.position.set(s * 0.028, 0.07, 0.04);
+    piv.name = s < 0 ? 'Q_antL' : 'Q_antR';
     head.add(piv);
     const curve = new THREE.CatmullRomCurve3([V(0, 0, 0), V(s * 0.03, 0.07, 0.01), V(s * 0.09, 0.15, -0.04), V(s * 0.17, 0.18, -0.12), V(s * 0.22, 0.16, -0.18)]);
     piv.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.0035, 6), shellDark));
@@ -5510,6 +5524,7 @@ function makeQueenMesh(target = scene) {
   const crown = new THREE.Group();
   crown.position.set(0, 0.075, -0.02);
   crown.rotation.set(-0.25, 0, 0.18);
+  crown.name = 'Q_crown';
   head.add(crown);
   crown.add(new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.042, 0.03, 20, 1, true), new THREE.MeshStandardMaterial({ color: 0xffc934, roughness: 0.2, metalness: 0.9, side: THREE.DoubleSide })));
   for (let i = 0; i < 7; i++) {
@@ -5533,6 +5548,7 @@ function makeQueenMesh(target = scene) {
 function animateQueen(b, dt) {
   const Q = b.queen, t = performance.now() / 1000;
   if (!Q) return;
+  if (QUEEN_CLIPS) { animateQueenClips(b, dt); return; } // (dès qu'elles sont chargées, même en plein combat)
   b.x = b.homeX; b.z = b.homeZ;                       // elle ne bouge jamais du centre
   b.rear = Math.max(0, (b.rear || 0) - dt * 0.1);
   b.group.position.set(b.x, (b.drop || 0) + b.rear, b.z);
@@ -5568,6 +5584,76 @@ function animateQueen(b, dt) {
   const hit = Math.max(0, 1 - (gameTime - b.lastHit) * 8);
   b.mat.emissive.setHex(0xff2010);
   b.mat.emissiveIntensity = hit * 0.6;
+}
+// La Reine animée par les animations de Blender : attente en boucle ; quand elle attaque, elle se cabre puis menace,
+// et abat ses bras à la fin de l'attaque ; elle recule quand on la touche ; un cri dans la cinématique ; une vraie chute.
+function animateQueenClips(b, dt) {
+  const Q = b.queen, t = performance.now() / 1000;
+  if (Q.frame === frameN) return; // (une seule fois par image, même appelée deux fois)
+  Q.frame = frameN;
+  if (!Q.mixer) {
+    Q.mixer = new THREE.AnimationMixer(b.group);
+    Q.act = {};
+    for (const [n, c] of Object.entries(QUEEN_CLIPS)) {
+      const a = Q.mixer.clipAction(c);
+      if (!/idle|attack_hold/.test(n)) { a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; }
+      Q.act[n] = a;
+    }
+    Q.act.idle.play();
+    Q.cur = 'idle';
+    Q.seenHit = b.lastHit;
+    Q.mixer.addEventListener('finished', e => {
+      const n = Object.keys(Q.act).find(k => Q.act[k] === e.action);
+      if (n === 'attack_in') queenGo(Q, 'attack_hold', 0.12);
+      else if (n === 'strike' || n === 'hit' || n === 'roar') queenGo(Q, Q.threat ? 'attack_hold' : 'idle', n === 'roar' ? 0.5 : 0.25);
+    });
+  }
+  b.x = b.homeX; b.z = b.homeZ;
+  b.rear = Math.max(0, (b.rear || 0) - dt * 0.1);
+  b.group.position.set(b.x, b.drop || 0, b.z);
+  if (b.dying) {
+    // la chute (1,8 s), puis elle s'enfonce et disparaît
+    if (Q.cur !== 'death') queenGo(Q, 'death', 0.06);
+    Q.mixer.update(dt);
+    const k = Math.min(1, Math.max(0, (b.dying - 1.9) / 0.6));
+    b.group.scale.setScalar(Math.max(0.01, 1 - k * k));
+    b.group.position.y -= 0.05 * k;
+    return;
+  }
+  // Attaque (défi en cours, ou cri de la cinématique)
+  const threat = !!qte || cineArms;
+  if (threat && !Q.threat) queenGo(Q, cine ? 'roar' : 'attack_in', 0.1);
+  // fin de l'attaque : parée, elle encaisse la contre-attaque ; ratée, elle abat ses bras sur une toupie
+  if (!threat && Q.threat && !cine) queenGo(Q, b.parried ? 'hit' : 'strike', 0.06);
+  Q.threat = threat;
+  // Touchée : elle recule sous le coup (pas pendant une attaque, elle y est cabrée)
+  if (b.lastHit !== Q.seenHit) {
+    Q.seenHit = b.lastHit;
+    if (!threat && Q.cur !== 'strike' && gameTime - b.lastHit < 0.2) queenGo(Q, 'hit', 0.05);
+  }
+  Q.mixer.update(dt);
+  // Réception d'un saut : elle s'écrase un peu
+  if (b.landT > 0) b.landT -= dt;
+  const land = b.landT > 0 ? Math.sin((b.landT / 0.25) * Math.PI) * 0.15 : 0;
+  b.group.scale.set(1 + land * 0.5, 1 - land, 1 + land * 0.5);
+  // Clignement des grands yeux
+  Q.blinkT -= dt;
+  if (Q.blinkT < 0) Q.blinkT = 2.5 + Math.random() * 3;
+  const blink = Q.blinkT < 0.12 ? 0.1 : 1;
+  for (const e of Q.eyes) e.scale.y = blink;
+  const ph = nest ? nest.phase : 1;
+  Q.spiderEyeMat.emissiveIntensity = [0, 0.4, 1.2, 2.4][ph] * (0.8 + 0.2 * Math.sin(t * 6)) + (threat ? 1.2 : 0);
+  // un éclair rouge quand elle est touchée (d'après l'heure du jeu, ou l'heure réelle pendant une pause)
+  const hit = Math.max(0, 1 - (gameTime - b.lastHit) * 6);
+  b.mat.emissive.setHex(0xff2010);
+  b.mat.emissiveIntensity = hit * 0.8;
+}
+function queenGo(Q, name, fade) {
+  const to = Q.act[name], from = Q.act[Q.cur];
+  if (!to) return;
+  to.reset().setEffectiveWeight(1).play();
+  if (from && from !== to) from.crossFadeTo(to, fade, false);
+  Q.cur = name;
 }
 function makeBugMesh(t, target = scene) {
   if (t.id === 'reinenid') return makeQueenMesh(target);
@@ -5995,6 +6081,23 @@ const MODEL_DIR = 'modeles/'; // (idem)
 // Les mains du personnage (vrais modèles 3D articulés, voir mains.js) : chargées en arrière-plan ; si ça échoue, le jeu s'en passe
 let HANDS = null, HAND_POSES = null;
 import('./mains.js').then(m => { HAND_POSES = m.POSES; return m.loadHands(THREE, MODEL_DIR); }).then(h => { HANDS = h; }).catch(e => console.warn('mains 3D indisponibles', e));
+// Les animations de la Reine, faites dans Blender (tools/blender/reine.py) ; sans elles, l'ancienne animation par le code
+let QUEEN_CLIPS = null;
+import('./mains.js').then(m => m.loadClips(MODEL_DIR, 'reine-anims.glb')).then(c => { QUEEN_CLIPS = c; }).catch(e => console.warn('animations de la Reine indisponibles', e));
+// Les cinématiques (arrivée au bureau, entrée dans le nid) : trajectoires et réglages faits dans Blender (tools/blender/cinematiques.py)
+let CINE_CLIPS = null;
+import('./mains.js').then(m => m.loadClips(MODEL_DIR, 'cinematiques.glb')).then(c => { CINE_CLIPS = c; }).catch(e => console.warn('cinématiques Blender indisponibles', e));
+// Valeurs de toutes les courbes d'une cinématique au temps t : { I_cam: Vector3, I_look: Vector3, … }
+function cineCurves(name, t) {
+  const c = CINE_CLIPS?.[name];
+  if (!c) return null;
+  if (!c.interp) c.interp = c.tracks.map(tr => [tr.name.split('.')[0], tr.createInterpolant()]);
+  const out = {};
+  for (const [n, ip] of c.interp) { const v = ip.evaluate(Math.min(Math.max(t, 0), c.duration)); out[n] = new THREE.Vector3(v[0], v[1], v[2]); }
+  return out;
+}
+// Les moments où le pied se pose (mêmes pas que dans Blender : les pas s'espacent quand on ralentit)
+const cineSteps = (t0, t1, n) => Array.from({ length: n + 1 }, (_, i) => t0 + (t1 - t0) * (1 - (1 - i / n) ** 1.6));
 // Mélange de deux poses de main (t de 0 à 1)
 function mixPose(a, b, t) { return [a[0].map((v, i) => v + (b[0][i] - v) * t), a[1] + (b[1] - a[1]) * t]; }
 const SFX = (() => {
@@ -7337,7 +7440,14 @@ function qteRing(x, y, r, color, width) { qctx.strokeStyle = color; qctx.lineWid
 function drawQte() {
   const { W, H, r } = qteSize(), t = qte.t;
   qctx.clearRect(0, 0, W, H);
-  qctx.fillStyle = 'rgba(25, 0, 0, 0.5)';
+  const qb = nest?.boss;
+  if (qb) {
+    const p = new THREE.Vector3(qb.group.position.x, 0.35, qb.group.position.z).project(camera), rect = renderer.domElement.getBoundingClientRect();
+    const qx = rect.left + (p.x * 0.5 + 0.5) * rect.width, qy = rect.top + (-p.y * 0.5 + 0.5) * rect.height, R = Math.min(W, H) * 0.42;
+    const g = qctx.createRadialGradient(qx, qy, R * 0.25, qx, qy, R);
+    g.addColorStop(0, 'rgba(25, 0, 0, 0.08)'); g.addColorStop(1, 'rgba(25, 0, 0, 0.5)');
+    qctx.fillStyle = g;
+  } else qctx.fillStyle = 'rgba(25, 0, 0, 0.5)';
   qctx.fillRect(0, 0, W, H);
   // Titre et consigne
   qctx.textAlign = 'center'; qctx.textBaseline = 'middle';
@@ -7511,6 +7621,7 @@ function endQte() {
   const b = nest.boss;
   for (let i = 0; i < q.eggMiss; i++) for (let j = 0; j < 2; j++) spawnBug(false, 0.05, { type: pickBugType(), x: (Math.random() * 2 - 1) * DESK_X * 0.8, z: (Math.random() * 2 - 1) * DESK_Z * 0.6 });
   if (q.eggMiss) popup(T(`🐣 {0} insectes éclosent !`, q.eggMiss * 2), 0, 0.1, 'dmg');
+  b.parried = !q.misses;
   if (q.misses) { nestLoseTop(); return; }
   // Défi réussi : la Reine encaisse une contre-attaque
   const dmg = Math.min(b.hp, b.maxHp * 0.01);
@@ -7627,7 +7738,9 @@ function nestVictory() {
   run.timed = false; // le chrono s'arrête
   save();
   lbSubmitSpeed();
-  playDialog([
+  document.getElementById('nestHud').classList.remove('on'); // sa barre de vie disparaît
+  // on la regarde tomber (1,8 s) avant le message de victoire
+  setTimeout(() => playDialog([
     { face: '🎉', text: T('La Reine est tombée ! Le nid est détruit !') },
     { face: '😌', text: T('Ça y est… je suis enfin débarrassé des cafards. Plus une seule antenne sur mon bureau !') },
     { face: '😏', text: T('Je range ma vieille toupie dans le carton… mais pas trop loin. On ne sait jamais.') },
@@ -7640,7 +7753,7 @@ function nestVictory() {
       lbSubmit();
       restartRun();
     };
-  });
+  }), QUEEN_CLIPS ? 1900 : 0);
 }
 
 // =====================================================================
@@ -8375,10 +8488,10 @@ function playIntroCine() {
   camera.clearViewOffset();
   // La vieille toupie, rangée dans le tiroir
   const top = makeTopMesh(drawerBox);
-  top.tilt.scale.setScalar(0.022);
+  top.tilt.scale.setScalar(0.026);
   top.tilt.position.set(0.06, -0.012, -0.13);
   top.tilt.rotation.set(0.25, 0, 1.1); // couchée sur le côté
-  introCine = { t: 0, end, top, step: 0, sub: -1, sat: false, opened: false, taken: false, closed: false, placed: false, hands: false };
+  introCine = { t: 0, end, top, step: 0, sub: -1, sat: false, opened: false, taken: false, closed: false, placed: false, hands: false, blender: !!CINE_CLIPS?.intro };
   launcher.visible = false;
   aimLine.visible = false;
   document.body.classList.add('cine');
@@ -8451,7 +8564,91 @@ function icContact(h, obst) {
 }
 // Arrivée / départ d'une main : elle vient de devant, à hauteur du bureau, puis se pose (jamais par en dessous)
 const icApproach = a => new THREE.Vector3(0, -0.16 * a * a + 0.08 * a, 0.32 * a);
+// Version Blender de l'arrivée : la tête, le regard, les poignets, le tiroir, les doigts suivent les courbes de cinematiques.glb
+const IC_STEPS = cineSteps(0.15, 3.0, 5);
+function stepIntroBlender(dt) {
+  const c = introCine, t = (c.t += dt), K = cineCurves('intro', t);
+  const narrow = Math.min(1, (camera.aspect || 1) / 1.3); // en portrait, on rapproche les mains du centre
+  // --- La tête : la marche (et ses pas), on s'assoit, on se penche vers le tiroir, puis la vue du jeu ---
+  if (c.step < IC_STEPS.length && t > IC_STEPS[c.step]) { c.step++; if (c.step > 1) SFX.play('step'); }
+  if (!c.sat && t > 3.45) { c.sat = true; SFX.play('chair'); }
+  const k = K.I_k.x;
+  camera.position.copy(K.I_cam);
+  camera.position.y += K.I_bob.y;
+  camera.up.set(0, 1, 0);
+  camera.lookAt(K.I_look);
+  camera.rotation.z += K.I_bob.z;
+  if (k > 0) { camera.position.lerp(c.end.pos, k); camera.quaternion.slerp(c.end.quat, k); }
+  camera.fov = 60 + K.I_k.y + (c.end.fov - 60) * k;
+  camera.clearViewOffset();
+  camera.updateProjectionMatrix();
+  scene.fog.near = 3 + (c.end.near - 3) * k; scene.fog.far = 7.5 + (c.end.far - 7.5) * k;
+  // --- Le tiroir ---
+  if (!c.opened && t > 4.62) { c.opened = true; SFX.play('drawer'); }
+  if (!c.closed && t > 6.3) { c.closed = true; SFX.play('drawer'); }
+  drawerBox.position.z = TABLE.z + TABLE.d / 2 - 0.04 + 0.24 * K.I_s1.x;
+  // --- Les mains ---
+  if (HANDS && t > 3.2 && t < IC_END && !c.hands) introHands(true);
+  if (c.hands) {
+    const L = HANDS.left, R = HANDS.right, P = HAND_POSES;
+    const fwd = new THREE.Vector3(0, -0.05, -1), up = new THREE.Vector3(0, 1, 0);
+    const land = K.I_s1.y, reach = K.I_s1.z, palmUp = K.I_s2.x;
+    const breath = 0.002 * Math.sin(t * 2.2); // les mains ne sont jamais tout à fait immobiles
+    L.orient(fwd, up);
+    L.placeWrist(K.I_wristL.clone().multiply(new THREE.Vector3(narrow, 1, 1)).add(new THREE.Vector3(0, breath * 0.5, 0)));
+    L.pose(...mixPose(P.repos, P.plate, land * 0.6));
+    icContact(L, c.obst);
+    // orientation de la main droite : à plat → doigts vers le fond du tiroir → paume vers le haut → à plat au-dessus du lanceur
+    // (paume vers le haut : la main roule autour de son axe, comme un vrai poignet, au lieu de basculer d'un coup)
+    const fd = fwd.clone().lerp(new THREE.Vector3(0, -0.55, -0.83), reach * (1 - palmUp)).lerp(new THREE.Vector3(-0.15, 0.1, -1), palmUp).normalize();
+    const bk0 = up.clone().lerp(new THREE.Vector3(0, 0.83, -0.55), reach * (1 - palmUp)).normalize();
+    const bk = bk0.sub(fd.clone().multiplyScalar(bk0.dot(fd))).normalize().applyAxisAngle(fd, Math.PI * 0.94 * palmUp);
+    // pour poser la toupie, la main arrive en biais par la droite : le bras ne cache pas le lanceur
+    const wPlace = K.I_s3.x * (1 - palmUp);
+    fd.applyAxisAngle(up, 0.25 * wPlace);
+    // en regardant la toupie, on fait un peu tourner la main (comme pour la voir sous tous les angles)
+    fd.applyAxisAngle(bk, 0.12 * palmUp * Math.sin(t * 1.7)); bk.applyAxisAngle(fd, 0.08 * palmUp * Math.sin(t * 1.3 + 1));
+    R.orient(fd, bk);
+    R.placeWrist(K.I_wristR.clone().multiply(new THREE.Vector3(narrow, 1, 1)).add(new THREE.Vector3(0.003 * palmUp * Math.sin(t * 1.1) + 0.02 * wPlace, breath * palmUp, -0.015 * wPlace)));
+    let pose = mixPose(P.repos, P.plate, land);
+    pose = mixPose(pose, P.attrape, K.I_s2.y);
+    pose = mixPose(pose, P.tient, K.I_s2.z);
+    pose = mixPose(pose, [[0.3, 0.42, 0.48, 0.52, 0.58], 0.05], K.I_s3.x); // main en coupe, la toupie au creux
+    pose = mixPose(pose, P.attrape, K.I_s3.y);
+    pose[0] = pose[0].map((v, i) => v + 0.05 * K.I_s3.x * Math.sin(t * 2.3 + i * 0.7)); // les doigts remuent doucement
+    R.pose(...pose);
+    icContact(R, c.obst);
+    // la toupie suit la main droite une fois prise
+    if (!c.taken && t > 5.42) { c.taken = true; SFX.play('pick'); scene.attach(c.top.tilt); }
+    if (c.taken && !c.placed) {
+      R.root.updateMatrixWorld(true);
+      const mid = new THREE.Vector3().setFromMatrixPosition(R.bones['middle-finger-metacarpal'].matrixWorld);
+      const target = mid.clone().addScaledVector(bk, palmUp > 0.5 ? -0.042 : -0.028 - S.radius * 0.2);
+      c.top.tilt.position.lerp(target, Math.min(1, dt * 18 + (t < 5.6 ? 0.5 : 0)));
+      c.top.tilt.quaternion.slerp(new THREE.Quaternion().setFromEuler(new THREE.Euler(palmUp > 0.5 ? 0.32 : 0.6, 0, palmUp > 0.5 ? 0.22 : 0.9)), Math.min(1, dt * 6));
+      c.top.spinner.rotation.y += dt * 2.5 * palmUp;
+    }
+    if (!c.placed && t > 8.22) {
+      c.placed = true; SFX.play('boing');
+      c.top.tilt.parent?.remove(c.top.tilt); disposeTop(c.top);
+      launcher.visible = true;
+    }
+  }
+  introSubs(c, t);
+  if (t >= IC_END) finishIntroCine();
+}
+function introSubs(c, t) {
+  const SUBS = [[0.8, 4.4, 0], [5.4, 7.4, 1], [7.5, IC_END + 0.3, 2]];
+  const si = SUBS.findIndex(([a, b2]) => t >= a && t < b2);
+  if (si !== c.sub) {
+    c.sub = si;
+    if (si >= 0) { cineSub.textContent = INTRO[SUBS[si][2]].text; cineSub.classList.add('on'); } else cineSub.classList.remove('on');
+  }
+}
 function stepIntroCine(dt) {
+  // les courbes de Blender arrivent un peu après le chargement du jeu : on les prend si l'intro vient juste de commencer
+  if (!introCine.blender && CINE_CLIPS?.intro && introCine.t < 0.6) introCine.blender = true;
+  if (introCine.blender) return stepIntroBlender(dt);
   const c = introCine, t = (c.t += dt);
   const aspect = camera.aspect || 1, narrow = Math.min(1, aspect / 1.3); // en portrait, on rapproche les mains du centre
   // --- La caméra (la tête) ---
@@ -8564,6 +8761,7 @@ function finishIntroCine() {
   cineSub.classList.remove('on');
   cineEl.className = '';
   document.body.classList.remove('cine');
+  document.body.classList.add('uiIn'); setTimeout(() => document.body.classList.remove('uiIn'), 800);
   launcher.visible = true;
   shiftEase = true;
   placeCamera();
@@ -10309,7 +10507,7 @@ function playNestCinematic(done) {
   const light = new THREE.PointLight(0xffd8b8, 0.012, 0.5);
   light.position.set(0.05, 0.08, 0);
   camera.add(light);
-  cine = { t: 0, done, hand, light, step: 0, sub: -1, beats: 0, roared: false, gripped: false, closed: false, recoil: 0 };
+  cine = { t: 0, done, hand, light, step: 0, sub: -1, beats: 0, roared: false, gripped: false, closed: false, recoil: 0, blender: !!CINE_CLIPS?.nid };
   launcher.visible = false;
   aimLine.visible = false;
   document.body.classList.add('cine');
@@ -10321,7 +10519,47 @@ function playNestCinematic(done) {
   stepCinematic(0);
   requestAnimationFrame(() => requestAnimationFrame(() => cineEl.classList.remove('black')));
 }
+// Version Blender de l'entrée dans le nid : on avance en levant peu à peu les yeux vers elle (sa tête reste dans le cadre),
+// elle hurle et on recule d'un pas, on baisse lentement les yeux vers la main qui monte et serre la toupie
+const NEST_STEPS = cineSteps(0, 3.4, 8), NEST_END = 9.15;
+function stepCinematicBlender(dt) {
+  const c = cine, t = (c.t = TEST_MODE && window.__cineT != null ? window.__cineT : c.t + dt), K = cineCurves('nid', t);
+  const b = nest?.boss;
+  if (b) animateQueen(b, dt);
+  if (c.step < NEST_STEPS.length && t > NEST_STEPS[c.step]) { c.step++; if (c.step > 1) SFX.play('step'); }
+  if (camera.view?.enabled) camera.clearViewOffset(); // (si l'écran a tourné pendant la cinématique)
+  scene.fog.near = 0.9; scene.fog.far = 3.4;
+  camera.position.set(K.N_cam.x, K.N_cam.y + K.N_bob.y, K.N_cam.z);
+  camera.rotation.set(K.N_rot.x, K.N_rot.y, K.N_bob.z);
+  camera.fov = 62;
+  camera.updateProjectionMatrix();
+  // Le cri de la Reine : tout tremble, on recule d'un pas (dans la courbe de la tête)
+  if (!c.roared && t > 4.3) { c.roared = true; SFX.play('roar'); addShake(0.025); buzz(60); cineArms = true; }
+  if (t > 6.0) cineArms = false;
+  // La main monte dans le champ de vision, puis serre la toupie
+  const H = c.hand, aspect = camera.aspect || 1;
+  const hz = -0.1 - 0.07 * (1 - Math.min(1, aspect));
+  H.group.position.set(0.004, -0.17 + 0.142 * K.N_hand.x + 0.004 * Math.sin(t * 1.6), hz);
+  H.group.rotation.set(0.72, 0, 0.06);
+  H.curl(K.N_hand.y);
+  if (!c.gripped && t > 7.42) { c.gripped = true; SFX.play('grip'); buzz(20); }
+  H.top.spinner.rotation.y += dt * (1.5 + 14 * cineEase((t - 7.4) / 1.2));
+  for (const a of H.top.anims || []) a(t, dt, 0.6);
+  // Le cœur qui bat de plus en plus vite
+  const beats = [6.4, 7.3, 8.0, 8.5, 8.95];
+  if (c.beats < beats.length && t > beats[c.beats]) { c.beats++; SFX.play('heart'); }
+  const si = CINE_SUBS.findIndex(([a, b2]) => t >= a && t < b2);
+  if (si !== c.sub) {
+    c.sub = si;
+    if (si >= 0) { cineSub.textContent = CINE_SUBS[si][2]; cineSub.classList.add('on'); } else cineSub.classList.remove('on');
+  }
+  // On ferme les yeux… fin
+  if (!c.closed && t > 8.55) { c.closed = true; cineEl.classList.add('closed'); }
+  if (t > NEST_END) finishCinematic();
+}
 function stepCinematic(dt) {
+  if (!cine.blender && CINE_CLIPS?.nid && cine.t < 0.6) cine.blender = true;
+  if (cine.blender) return stepCinematicBlender(dt);
   const c = cine, t = (c.t = TEST_MODE && window.__cineT != null ? window.__cineT : c.t + dt);
   const b = nest?.boss;
   if (b) animateQueen(b, dt);
@@ -10399,7 +10637,7 @@ function finishCinematic() {
   setTimeout(() => {
     cineEl.classList.remove('closed');
     setTimeout(() => { cineEl.className = ''; c.done?.(); }, 650);
-  }, 250);
+  }, c.blender ? 60 : 250);
 }
 document.getElementById('cineSkip').addEventListener('click', e => { e.stopPropagation(); if (introCine) skipIntroCine(); else skipCinematic(); });
 // Toucher l'écran pendant l'intro la passe
@@ -11156,6 +11394,7 @@ function updateHud() {
   const alive = aliveTops();
   if (introStep >= 0) msg = '…';
   else if (qte) msg = T('⏸️ La Reine attaque : réussis son défi !');
+  else if (paused && nest?.over) msg = ''; // (la Reine tombe : pas de « Pause » affiché)
   else if (paused) msg = run.over ? T('Défaite…') : run.choice ? T('Choisis un bonus') : T('Pause');
   else if (charging) msg = T('Relâche dans la zone verte = PARFAIT !');
   else if (nest) msg = nest.launched ? T('🌀 Tes toupies tournent sans fin… surveille la Reine !') : T('Un seul lancer : envoie tes toupies sur la Reine !');
@@ -11207,6 +11446,10 @@ function frame(now) {
   if (run && run.timed && run.mode === 'histoire' && !run.over && !cr && !menuEl.classList.contains('open') && !pauseEl.classList.contains('open')
     && document.visibilityState === 'visible') run.time = (run.time || 0) + dt * (paused || (shopEl.classList.contains('open') && !aliveTops().length) ? 1 : gameSpeed());
   if (cine) stepCinematic(dt);
+  else if (paused && nest?.boss && !nest.boss.gone) { // (en pause, update() ne tourne pas : attaques, dialogue de victoire)
+    if (nest.boss.dying) nest.boss.dying += dt;
+    animateQueen(nest.boss, dt);
+  }
   if (introCine) stepIntroCine(dt);
   updateCoach();
   if (introTop) animateIntroTop(dt);
@@ -11407,7 +11650,7 @@ function update(dt) {
     if (b.gone) { removeBug(i); continue; }
     if (b.boss) {
       animateQueen(b, dt);
-      if (b.dying) { b.dying += dt; if (b.dying > 1.1) removeBug(i); }
+      if (b.dying) { b.dying += dt; if (b.dying > (b.queen?.mixer ? 2.5 : 1.1)) removeBug(i); }
       continue;
     }
     b.group.position.set(b.x, b.drop || 0, b.z);

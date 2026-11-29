@@ -168,3 +168,9 @@ export const POSES = {
   tient: [[0.55, 0.62, 0.7, 0.75, 0.8], 0],              // tient la toupie au creux de la main
   poing: [[0.8, 1, 1, 1, 1], 0],
 };
+
+// Animations faites dans Blender (un fichier .glb sans maillage) : { nom: THREE.AnimationClip }
+export async function loadClips(dir, file) {
+  const gltf = await new GLTFLoader().loadAsync(dir + file);
+  return Object.fromEntries(gltf.animations.map(a => [a.name, a]));
+}

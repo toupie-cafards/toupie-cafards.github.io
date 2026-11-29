@@ -70,6 +70,23 @@ export const FILMS = {
       { name: 'foule', test: 'ts2', setup: SCENES.milieuMulti, zoom: 1, action: RELAUNCH(0.05, 1), dur: 12, caps: [BOTTOM({ en: 'Three tops in a crowd', fr: 'Trois toupies dans la foule' }, 200, 2500)] },
     ],
   },
+  // Les animations de la Reine, pour les juger : la cinématique d'entrée du nid, puis un combat
+  // (elle attend, elle attaque, on pare et elle encaisse, des coups de toupie, puis sa chute)
+  'reine-anim': {
+    width: 1280, height: 720,
+    shots: [
+      { name: 'cine', test: 'boss', setup: "d.enterMode('histoire');", dur: 10.6, fadeIn: 0 },
+      { name: 'combat', test: 'boss', setup: SCENES.reine, dur: 13, action: `
+        const calme = setInterval(() => { if (d.nest) d.nest.attackT = 99; }, 100); // pas d'attaque surprise pendant le plan
+        await W(1200);
+        d.startQte('patte'); await W(1300);
+        for (const it of d.qte?.items || []) d.qteResolve(it, true); await W(250); if (d.qte) d.endQte(); await W(1300);
+        ${LAUNCH(0, 1)} await W(1800);
+        d.startQte('double'); await W(1500);
+        for (const it of d.qte?.items || []) d.qteResolve(it, true); await W(250); if (d.qte) d.endQte(); await W(700);
+        const b = d.bugs.find(o => o.boss); if (b) { b.hp = 0; d.killBug(b); } clearInterval(calme);` },
+    ],
+  },
   // Vidéos courtes verticales (TikTok, Shorts, Reels), 1080×1920
   'short-vagues': {
     width: 1080, height: 1920, zoomZ: -0.05,
