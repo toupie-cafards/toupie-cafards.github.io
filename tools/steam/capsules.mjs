@@ -6,7 +6,7 @@ import { openChrome, sleep } from './cdp.mjs';
 
 const LANG = process.argv[2] || 'en';
 const ONLY = process.argv.slice(3);
-const OUT = path.resolve('C:/Users/louis/Documents/Itch-Toupie/steam/capsules-' + LANG);
+const OUT = path.resolve('D:/Projets/Itch-Toupie/steam/capsules-' + LANG);
 fs.mkdirSync(OUT, { recursive: true });
 const TITLE = LANG === 'fr' ? ['Toupie', 'contre Cafards'] : ['Spinning Top', 'vs Roaches'];
 

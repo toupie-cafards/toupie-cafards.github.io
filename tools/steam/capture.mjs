@@ -10,7 +10,7 @@ const LANG = process.argv[2] || 'en';
 const ONLY = process.argv.slice(3);
 const CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const BASE = 'http://localhost:8097/index.html';
-const OUT = path.resolve('C:/Users/louis/Documents/Itch-Toupie/steam/captures-' + LANG);
+const OUT = path.resolve('D:/Projets/Itch-Toupie/steam/captures-' + LANG);
 fs.mkdirSync(OUT, { recursive: true });
 const W = 1920, H = 1080, PORT = 9333 + (LANG === 'fr' ? 1 : 0);
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'toupie-steam-'));

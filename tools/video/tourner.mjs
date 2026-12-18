@@ -1,6 +1,6 @@
 // Tournage automatique de vidéos depuis le vrai jeu (Chrome invisible, temps réel, son du jeu compris).
 // usage : node tools/video/tourner.mjs <film> [en|fr]      films : voir films.mjs (bande-annonce, short-vagues, short-200, short-reine…)
-// Le jeu doit être servi sur http://localhost:8097 (node C:/Users/louis/Documents/Itch-Toupie/serveur-video.js).
+// Le jeu doit être servi sur http://localhost:8097 (node D:/Projets/Itch-Toupie/serveur-video.js).
 // Chaque plan : une sauvegarde de test (?test=…), une mise en place, puis on filme l'écran (Page.startScreencast, ~60 images/s)
 // et le son du jeu (bruitages, enregistrés dans la page). Musique : une piste à part, jouée par le jeu, mixée sous les plans.
 import fs from 'node:fs';
@@ -15,7 +15,7 @@ const LANG = process.argv[3] || 'en';
 const film = FILMS[FILM];
 if (!film) { console.error('films :', Object.keys(FILMS).join(', ')); process.exit(1); }
 const { width: W, height: H } = film;
-const OUT_DIR = 'C:/Users/louis/Documents/Itch-Toupie/videos';
+const OUT_DIR = 'D:/Projets/Itch-Toupie/videos';
 const TMP = path.join(OUT_DIR, 'tmp', `${FILM}-${LANG}`);
 fs.rmSync(TMP, { recursive: true, force: true });
 fs.mkdirSync(TMP, { recursive: true });

@@ -2,7 +2,7 @@
 // usage : node scripts/build-steam.js [--full] [--appid=1234567]
 //   --full     : le jeu complet (sans --full : la démo, qui s'arrête à la première mutation des insectes)
 //   --appid=N  : l'App ID Steam du JEU COMPLET, pour que le bouton « liste de souhaits » ouvre sa page dans Steam
-// Résultat : C:/Users/louis/Documents/Itch-Toupie/steam/builds/<nom>-win32-x64/ (c'est ce dossier qu'on envoie à Steam)
+// Résultat : D:/Projets/Itch-Toupie/steam/builds/<nom>-win32-x64/ (c'est ce dossier qu'on envoie à Steam)
 // Il faut avoir fait une fois : cd steam-app && npm install
 const fs = require('fs');
 const path = require('path');
@@ -12,7 +12,7 @@ const APPID = (process.argv.find(a => a.startsWith('--appid=')) || '').split('='
 const root = path.join(__dirname, '..');
 const appDir = path.join(root, 'steam-app');
 const jeu = path.join(appDir, 'jeu');
-const OUT = 'C:/Users/louis/Documents/Itch-Toupie/steam/builds';
+const OUT = 'D:/Projets/Itch-Toupie/steam/builds';
 
 // 1. Les fichiers du jeu (les mêmes que pour les applications mobiles), copiés dans steam-app/jeu
 const FILES = ['index.html', 'i18n.js', 'mains.js', 'version.json', 'confidentialite.html'];

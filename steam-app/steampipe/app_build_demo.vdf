@@ -2,8 +2,8 @@
 {
 	"AppID" "DEMO_APPID"
 	"Desc" "Demo"
-	"BuildOutput" "C:\Users\louis\Documents\Itch-Toupie\steam\steampipe-output\"
-	"ContentRoot" "C:\Users\louis\Documents\Itch-Toupie\steam\builds\Toupie contre Cafards Demo-win32-x64\"
+	"BuildOutput" "D:\Projets\Itch-Toupie\steam\steampipe-output\"
+	"ContentRoot" "D:\Projets\Itch-Toupie\steam\builds\Toupie contre Cafards Demo-win32-x64\"
 	"SetLive" ""
 	"Depots"
 	{
